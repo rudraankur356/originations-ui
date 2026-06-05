@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import VehicleCarousel from '@/components/VehicleCarousel';
 import { Loader } from '@/components/ai-elements/loader';
-// import { vehiclesMockData } from '../../data/vehiclesMockData'
+import VehicleTable from '@/components/VehicleTable';
+import { vehiclesMockData } from '../../data/vehiclesMockData'
 import './pageStyle.css'
 
 
@@ -56,13 +57,7 @@ export default function Home() {
 			valid = false;
 		}
 
-		if (!zipCode.trim()) {
-			setZipError('ZIP code is required');
-			valid = false;
-		} else if (!/^\d{5}$/.test(zipCode)) {
-			setZipError('ZIP code must be 5 digits');
-			valid = false;
-		}
+
 
 		return valid;
 	};
@@ -82,10 +77,12 @@ export default function Home() {
 		setLoading(true);
 		setVehicles([]);
 
+		let zipToUse = '40010';
+
 		try {
 			const params = new URLSearchParams({
 				phoneNumber,
-				zipCode,
+				zipCode: zipToUse,
 			});
 
 			const endpoint = `${process.env.NEXT_PUBLIC_API_ENDPOINT}${DEFAULT_API_ENDPOINT}?${params.toString()}`;
@@ -97,7 +94,7 @@ export default function Home() {
 			}
 
 			const data = await response.json();
-			
+
 			if (!data || data.length === 0) {
 				setApiError('No vehicles found for the provided details.');
 				return;
@@ -117,61 +114,72 @@ export default function Home() {
 		}
 	};
 
-	const vehicleTypes = [
-		...new Set(allVehicles.map((v) => v.vehicleType)),
-	];
 
-	const years = [
-		...new Set(allVehicles.map((v) => v.modelYear)),
-	].sort((a, b) => Number(b) - Number(a));
+	const loadMore = async () => {
+		try {
+			setLoading(true);
 
-	const makes = [
-		...new Set(
-			allVehicles
-				.filter(
-					(v) =>
-						!vehicleType ||
-						v.vehicleType === vehicleType
-				)
-				.map((v) => v.make)
-		),
-	];
+			const params = new URLSearchParams({
+				phoneNumber,
+				zipCode: '40010',
+			});
 
-	const models = [
-		...new Set(
-			allVehicles
-				.filter(
-					(v) =>
-						(!vehicleType ||
-							v.vehicleType === vehicleType) &&
-						(!make ||
-							v.make === make)
-				)
-				.map((v) => v.model)
-		),
-	];
+			const endpoint =
+				`${process.env.NEXT_PUBLIC_API_ENDPOINT}${DEFAULT_API_ENDPOINT}?${params.toString()}`;
 
-	const filterVehicles = (
-		selectedVehicleType = vehicleType,
-		selectedYear = year,
-		selectedMake = make,
-		selectedModel = model
-	) => {
-		const filteredVehicles = allVehicles.filter(
-			(vehicle) =>
-				(!selectedVehicleType ||
-					vehicle.vehicleType === selectedVehicleType) &&
-				(!selectedYear ||
-					vehicle.modelYear === selectedYear) &&
-				(!selectedMake ||
-					vehicle.make === selectedMake) &&
-				(!selectedModel ||
-					vehicle.model === selectedModel)
-		);
+			const response = await fetch(endpoint);
 
-		setFiltered(true)
-		setVehicles(filteredVehicles);
+			if (!response.ok) {
+				throw new Error(
+					'Unable to fetch additional vehicles'
+				);
+			}
+
+			const data = await response.json();
+
+			if (!data?.length) {
+				return;
+			}
+
+			setVehicles((prevVehicles) => {
+				const merged = [
+					...prevVehicles,
+					...data,
+				];
+
+				const uniqueVehicles = merged.filter(
+					(vehicle, index, self) =>
+						index ===
+						self.findIndex(
+							(v) => v.vin === vehicle.vin
+						)
+				);
+
+				return uniqueVehicles;
+			});
+
+			setAllVehicles((prevVehicles) => {
+				const merged = [
+					...prevVehicles,
+					...data,
+				];
+
+				return merged.filter(
+					(vehicle, index, self) =>
+						index ===
+						self.findIndex(
+							(v) => v.vin === vehicle.vin
+						)
+				);
+			});
+		} catch (error) {
+			console.error(error);
+		} finally {
+			setLoading(false);
+		}
 	};
+
+
 
 	return (
 		<main className="min-h-screen bg-slate-100 py-10 px-4">
@@ -183,14 +191,13 @@ export default function Home() {
 					</h1>
 
 					<p className="mt-2 text-slate-500">
-						Search available vehicle estimates using your phone number and ZIP
-						code.
+						Search available vehicle estimates using your phone number
 					</p>
 				</div>
 
 				{/* Search Card */}
-				<div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 mb-10">
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+				<div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 mb-10" style={{ width: '700px', margin: '0 auto', marginBottom: '20px' }}>
+					<div className="grid grid-cols-1 md:grid-cols-3 gap-4" style={{ gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))' }}>
 						{/* Phone Number */}
 						<div>
 							<label className="block text-sm font-medium text-slate-700 mb-2">
@@ -217,7 +224,7 @@ export default function Home() {
 						</div>
 
 						{/* ZIP Code */}
-						<div>
+						{/* <div>
 							<label className="block text-sm font-medium text-slate-700 mb-2">
 								ZIP Code
 							</label>
@@ -239,7 +246,7 @@ export default function Home() {
 							{zipError && (
 								<p className="mt-1 text-sm text-red-500">{zipError}</p>
 							)}
-						</div>
+						</div> */}
 
 						{/* Search Button */}
 						<div className="flex items-end">
@@ -254,192 +261,7 @@ export default function Home() {
 					</div>
 				</div>
 
-				{allVehicles.length > 0 && (
-					<div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 mb-6">
 
-						<div className="flex items-center justify-between mb-4">
-							<h2 className="text-lg font-semibold">
-								Filter Vehicles
-							</h2>
-
-							{
-								isFilterd && (<button
-									onClick={() => {
-										setVehicleType('');
-										setYear('');
-										setMake('');
-										setModel('');
-										setVehicles(allVehicles);
-										setFiltered(false)
-									}}
-									className="px-4 py-2 rounded-lg bg-slate-600 text-white hover:bg-slate-700"
-								>
-									Rest
-								</button>)
-							}
-
-						</div>
-
-						<div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-
-							{/* Vehicle Type */}
-
-							<div>
-								<label className="block text-sm font-medium mb-2">
-									Vehicle Type
-								</label>
-
-								<select
-									value={vehicleType}
-									onChange={(e) => {
-										const value = e.target.value;
-
-										setVehicleType(value);
-										setMake('');
-										setModel('');
-
-										filterVehicles(
-											value,
-											year,
-											'',
-											''
-										);
-									}}
-									className="w-full border rounded-lg px-4 py-3"
-								>
-									<option value="">
-										All Vehicle Types
-									</option>
-
-									{vehicleTypes.map((type) => (
-										<option
-											key={type}
-											value={type}
-										>
-											{type}
-										</option>
-									))}
-								</select>
-							</div>
-
-							{/* Year */}
-
-							<div>
-								<label className="block text-sm font-medium mb-2">
-									Year
-								</label>
-
-								<select
-									value={year}
-									onChange={(e) => {
-										const value = e.target.value;
-
-										setYear(value);
-
-										filterVehicles(
-											vehicleType,
-											value,
-											make,
-											model
-										);
-									}}
-									className="w-full border rounded-lg px-4 py-3"
-								>
-									<option value="">
-										All Years
-									</option>
-
-									{years.map((year) => (
-										<option
-											key={year}
-											value={year}
-										>
-											{year}
-										</option>
-									))}
-								</select>
-							</div>
-
-							{/* Make */}
-
-							<div>
-								<label className="block text-sm font-medium mb-2">
-									Make
-								</label>
-
-								<select
-									value={make}
-									onChange={(e) => {
-										const value = e.target.value;
-
-										setMake(value);
-										setModel('');
-
-										filterVehicles(
-											vehicleType,
-											year,
-											value,
-											''
-										);
-									}}
-									className="w-full border rounded-lg px-4 py-3"
-								>
-									<option value="">
-										All Makes
-									</option>
-
-									{makes.map((make) => (
-										<option
-											key={make}
-											value={make}
-										>
-											{make}
-										</option>
-									))}
-								</select>
-							</div>
-
-							{/* Model */}
-
-							<div>
-								<label className="block text-sm font-medium mb-2">
-									Model
-								</label>
-
-								<select
-									value={model}
-									onChange={(e) => {
-										const value = e.target.value;
-
-										setModel(value);
-
-										filterVehicles(
-											vehicleType,
-											year,
-											make,
-											value
-										);
-									}}
-									className="w-full border rounded-lg px-4 py-3"
-								>
-									<option value="">
-										All Models
-									</option>
-
-									{models.map((model) => (
-										<option
-											key={model}
-											value={model}
-										>
-											{model}
-										</option>
-									))}
-								</select>
-							</div>
-
-						</div>
-					</div>
-				)}
 
 				{/* Loader */}
 				{loading && (
@@ -457,13 +279,26 @@ export default function Home() {
 
 				{/* Vehicle Results */}
 				{!loading && !apiError && vehicles.length > 0 && (
-					<div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
-						<h2 className="text-xl font-semibold text-slate-800 mb-6">
-							Available Vehicles ({vehicles.length})
-						</h2>
 
-						<VehicleCarousel vehicles={vehicles} />
+					<div>
+						<div className="flex justify-between items-center mb-4">
+							<div>
+								<h2 className="text-xl font-semibold text-slate-800">
+									Available Vehicles
+								</h2>
+
+								<p className="text-sm text-slate-500">
+									{vehicles.length} vehicles found
+								</p>
+							</div>
+
+
+						</div>
+
+						{/* <VehicleCarousel vehicles={vehicles} /> */}
+						<VehicleTable vehicles={vehicles} loadMore={loadMore} />
 					</div>
+
 				)}
 			</div>
 		</main>

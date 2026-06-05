@@ -2,3 +2,10 @@
     background-color: var(--color-red-600);
 }
 
+.bg-gray-100{
+    background-color: oklch(0.9 0 0);
+}
+
+.text-black-300{
+    color: #000000;
+}
