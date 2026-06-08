@@ -77,12 +77,12 @@ export default function Home() {
 		setLoading(true);
 		setVehicles([]);
 
-		let zipToUse = '40010';
+		//let zipToUse = '40010';
 
 		try {
 			const params = new URLSearchParams({
 				phoneNumber,
-				zipCode: zipToUse,
+				//zipCode: zipToUse,
 			});
 
 			const endpoint = `${process.env.NEXT_PUBLIC_API_ENDPOINT}${DEFAULT_API_ENDPOINT}?${params.toString()}`;
@@ -121,7 +121,7 @@ export default function Home() {
 
 			const params = new URLSearchParams({
 				phoneNumber,
-				zipCode: '40010',
+				//zipCode: '40010',
 			});
 
 			const endpoint =
