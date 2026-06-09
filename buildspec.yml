@@ -1,0 +1,47 @@
+version: 0.2
+
+env:
+  variables:
+    # Default repository name and tag; override these in the CodeBuild project environment variables
+    IMAGE_REPO_NAME: "origination-ui"
+    IMAGE_TAG: "latest"
+
+phases:
+  pre_build:
+    commands:
+      - echo "Setting up environment..."
+      - if [ -z "$AWS_DEFAULT_REGION" ]; then export AWS_DEFAULT_REGION=us-east-1; fi
+      - echo "AWS CLI version: $(aws --version 2>&1)"
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME
+      - echo "Repository URI: $REPOSITORY_URI"
+      - |
+        if aws ecr describe-repositories --repository-names "$IMAGE_REPO_NAME" --region $AWS_DEFAULT_REGION >/dev/null 2>&1; then
+          echo "ECR repository $IMAGE_REPO_NAME exists"
+        else
+          echo "Creating ECR repository $IMAGE_REPO_NAME"
+          aws ecr create-repository --repository-name "$IMAGE_REPO_NAME" --region $AWS_DEFAULT_REGION
+        fi
+
+  build:
+    commands:
+      - echo "Build started on `date`"
+      - echo "Building the Docker image $IMAGE_REPO_NAME:$IMAGE_TAG"
+      - docker build -t $IMAGE_REPO_NAME:$IMAGE_TAG .
+      - docker tag $IMAGE_REPO_NAME:$IMAGE_TAG $REPOSITORY_URI:$IMAGE_TAG
+
+  post_build:
+    commands:
+      - echo "Pushing the Docker image to ECR: $REPOSITORY_URI:$IMAGE_TAG"
+      - docker push $REPOSITORY_URI:$IMAGE_TAG
+      - echo "Creating imagedefinitions.json for downstream deploys"
+      - printf '[{"name":"web","imageUri":"%s"}]' $REPOSITORY_URI:$IMAGE_TAG > imagedefinitions.json
+
+artifacts:
+  files:
+    - imagedefinitions.json
+
+# Notes:
+# - Ensure the CodeBuild project has "Privileged" mode enabled to allow Docker builds.
+# - Provide environment variables in the CodeBuild project: AWS_ACCOUNT_ID, AWS_DEFAULT_REGION (optional), IMAGE_REPO_NAME (optional), IMAGE_TAG (optional).
