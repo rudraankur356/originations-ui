@@ -58,7 +58,7 @@ COPY --from=builder /app/public ./public
 RUN chown -R nextjs:nodejs /app
 USER nextjs
 
-EXPOSE 3000
+EXPOSE 80
 
 # Default to using the start script defined in package.json
 CMD ["npm", "run", "start"]
