@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for Next.js application
+
 # Builder stage: install deps and build
-# FROM node:20-alpine AS builder
-FROM public.ecr.aws/docker/library/node:20-alpine AS runner
+FROM public.ecr.aws/docker/library/node:20-alpine AS builder
 
 WORKDIR /app
 
@@ -17,17 +17,24 @@ RUN npm run build
 RUN npm prune --production || true
 
 # Runner stage: smaller runtime image
-# FROM node:20-alpine AS runner
 FROM public.ecr.aws/docker/library/node:20-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Copy built app, production deps and public files
+# Create non-root user for security
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+# Copy built app, production deps and public files from builder stage
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/public ./public
+
+# Change ownership to non-root user
+RUN chown -R nextjs:nodejs /app
+USER nextjs
 
 EXPOSE 3000
 
