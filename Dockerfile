@@ -1,16 +1,16 @@
 # Multi-stage Dockerfile for Next.js application
 
 # Builder stage: install deps and build
-FROM public.ecr.aws/docker/library/node:20-alpine AS builder
+FROM public.ecr.aws/docker/library/node:20-slim AS builder
 
 WORKDIR /app
 
-# Install system dependencies needed for native modules
-RUN apk add --no-cache \
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
     python3 \
     make \
     g++ \
-    libc6-compat
+    && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies (including dev for build)
 COPY package.json package-lock.json* ./
@@ -30,19 +30,16 @@ RUN npm run build
 RUN npm prune --production || true
 
 # Runner stage: smaller runtime image
-FROM public.ecr.aws/docker/library/node:20-alpine AS runner
+FROM public.ecr.aws/docker/library/node:20-slim AS runner
 
 WORKDIR /app
 
-# Install runtime dependencies
-RUN apk add --no-cache libc6-compat
-
 ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=
+ENV NEXT_TELEMETRY_DISABLED=1
 
 # Create non-root user for security
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+RUN groupadd --system --gid 1001 nodejs
+RUN useradd --system --uid 1001 nextjs
 
 # Copy built app, production deps and public files from builder stage
 COPY --from=builder /app/.next ./.next
