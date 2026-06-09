@@ -1,6 +1,8 @@
 # Multi-stage Dockerfile for Next.js application
 # Builder stage: install deps and build
-FROM node:20-alpine AS builder
+# FROM node:20-alpine AS builder
+FROM public.ecr.aws/docker/library/node:20-alpine AS runner
+
 WORKDIR /app
 
 # Install dependencies (including dev for build)
@@ -15,7 +17,9 @@ RUN npm run build
 RUN npm prune --production || true
 
 # Runner stage: smaller runtime image
-FROM node:20-alpine AS runner
+# FROM node:20-alpine AS runner
+FROM public.ecr.aws/docker/library/node:20-alpine AS runner
+
 WORKDIR /app
 ENV NODE_ENV=production
 
