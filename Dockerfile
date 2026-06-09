@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies (including dev for build)
-rm -rf node_modules package-lock.json
+RUN rm -rf node_modules package-lock.json
 COPY package.json ./
 
 # Clear npm cache and install with rebuild
