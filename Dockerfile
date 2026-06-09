@@ -14,7 +14,13 @@ RUN apt-get update && apt-get install -y \
 
 # Install dependencies (including dev for build)
 COPY package.json package-lock.json* ./
+
+# Clear npm cache and install with rebuild
+RUN npm cache clean --force
 RUN npm install --legacy-peer-deps || npm install
+
+# Force rebuild of native modules
+RUN npm rebuild
 
 # Copy source and build
 COPY . .
