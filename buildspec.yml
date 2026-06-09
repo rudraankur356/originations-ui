@@ -11,11 +11,11 @@ phases:
     commands:
       - echo "Setting up environment..."
       - if [ -z "$AWS_DEFAULT_REGION" ]; then export AWS_DEFAULT_REGION=us-east-1; fi
-      - echo "AWS CLI version: $(aws --version 2>&1)"
+      - echo "AWS CLI version- $(aws --version 2>&1)"
       - echo "Logging in to Amazon ECR..."
       - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
       - REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME
-      - echo "Repository URI: $REPOSITORY_URI"
+      - echo "Repository URI- $REPOSITORY_URI"
       - |
         if aws ecr describe-repositories --repository-names "$IMAGE_REPO_NAME" --region $AWS_DEFAULT_REGION >/dev/null 2>&1; then
           echo "ECR repository $IMAGE_REPO_NAME exists"
