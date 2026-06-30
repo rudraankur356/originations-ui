@@ -18,7 +18,7 @@ COPY package.json ./
 
 # Clear npm cache and install with rebuild
 RUN npm cache clean --force
-RUN npm ci --legacy-peer-deps 
+RUN npm install --legacy-peer-deps || npm install
 
 # Force rebuild of native modules
 RUN npm rebuild
