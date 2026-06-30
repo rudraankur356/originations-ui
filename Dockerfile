@@ -2,7 +2,7 @@
 # Multi-stage Dockerfile for Next.js application
 
 # Builder stage: install deps and build
-FROM public.ecr.aws/docker/library/node:22.20.0-alpine3.22 AS builder
+FROM public.ecr.aws/docker/library/node:24.18.0-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -38,7 +38,7 @@ RUN npm run build
 RUN npm prune --production || true
 
 # Runner stage: smaller runtime image
-FROM public.ecr.aws/docker/library/node:22.20.0-alpine3.22 AS runner
+FROM public.ecr.aws/docker/library/node:24.18.0-alpine3.24 AS runner
 
 WORKDIR /app
 
@@ -63,4 +63,4 @@ ENV PORT=3000
 EXPOSE 3000
 
 # Default to using the start script defined in package.json
-CMD ["npm","--loglevel" ,"verbose", "run", "start"]
+CMD ["npm", "run", "start"]
