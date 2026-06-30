@@ -37,7 +37,7 @@ RUN npm run build
 RUN npm prune --production || true
 
 # Runner stage: smaller runtime image
-FROM public.ecr.aws/docker/library/node:20-slim AS runner
+FROM public.ecr.aws/docker/library/node:22-slim AS runner
 
 WORKDIR /app
 
