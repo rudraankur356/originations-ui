@@ -58,8 +58,8 @@ COPY --from=builder /app/public ./public
 RUN chown -R nextjs:nodejs /app
 USER nextjs
 
-ENV PORT=80
-EXPOSE 80
+ENV PORT=3000
+EXPOSE 3000
 
 # Default to using the start script defined in package.json
 CMD ["npm", "run", "start"]
