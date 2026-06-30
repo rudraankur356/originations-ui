@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for Next.js application
 
 # Builder stage: install deps and build
-FROM public.ecr.aws/docker/library/node:20-slim AS builder
+FROM public.ecr.aws/docker/library/node:22-slim AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY package.json ./
 
 # Clear npm cache and install with rebuild
 RUN npm cache clean --force
-RUN npm install --legacy-peer-deps || npm install
+RUN npm ci --legacy-peer-deps 
 
 # Force rebuild of native modules
 RUN npm rebuild
@@ -58,7 +58,8 @@ COPY --from=builder /app/public ./public
 RUN chown -R nextjs:nodejs /app
 USER nextjs
 
-EXPOSE 80
+ENV PORT=3000
+EXPOSE 3000
 
 # Default to using the start script defined in package.json
 CMD ["npm", "run", "start"]
